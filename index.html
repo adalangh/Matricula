@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="300">
+  <title>Dashboard de matricula periodo 2601</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       PALETA DE COLORES (variables CSS) - colores institucionales UNAD y colores de estado (pendiente/pagado/generado) reutilizados en todo el dashboard.
+       Incluye variante de tema oscuro (data-theme="dark" en <html>), activable
+       con el boton de la topbar; la preferencia se recuerda en localStorage.
+       ========================================================================== */
+    :root {
+      --font-display: "Space Grotesk", "Segoe UI", Tahoma, sans-serif;
+      --font-body: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      --azul-unad: #003366;
+      --azul-unad-oscuro: #001f3f;
+      --azul-unad-claro: #0a5ca8;
+      --naranja-unad: #F7941D;
+      --naranja-unad-oscuro: #d97706;
+      --amarillo-unad: #FFC72C;
+      --bg: #f2f5f9;
+      --bg-soft: #e9eff6;
+      --panel: #ffffff;
+      --text: #172233;
+      --muted: #5b6b80;
+      --border: #c7d5e6;
+      --shadow: 0 18px 40px rgba(0, 31, 63, 0.10);
+      --pendiente: #F7941D;
+      --pagado: #1E8449;
+      --generado: #003366;
+      --otro: #6b7a90;
+      --accent: #003366;
+      --accent-2: #F7941D;
+      /* Color de titulos/textos destacados: navy institucional en claro,
+         claro y legible en oscuro. Todo lo que antes usaba directamente
+         --azul-unad-oscuro para TEXTO ahora usa esta variable; los usos de
+         --azul-unad-oscuro como FONDO (topbar, hero-metric, etc.) no cambian. */
+      --heading: var(--azul-unad-oscuro);
+    }
+
+    html[data-theme="dark"] {
+      --heading: #cfe0f5;
+      --bg: #0d1420;
+      --bg-soft: #131c2b;
+      --panel: #161f2e;
+      --text: #e7edf5;
+      --muted: #93a2b8;
+      --border: #263349;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --pendiente: #ffab4d;
+      --pagado: #3ec77a;
+      --generado: #5b9fe0;
+      --otro: #8a99b0;
+    }
+
+    /* Reset basico: todo usa box-sizing: border-box para que padding y border no aumenten el tamano declarado de los elementos. */
+    * { box-sizing: border-box; }
+    /* Fondo general de la pagina, tipografia y el padding-top que deja espacio libre para el topbar fijo que va encima de todo. */
+    body {
+      margin: 0;
+      padding-top: 80px;
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at top left, rgba(0, 51, 102, 0.10), transparent 26%),
+        radial-gradient(circle at top right, rgba(247, 148, 29, 0.12), transparent 22%),
+        linear-gradient(180deg, #fbfcfe 0%, var(--bg) 58%, #eef2f8 100%);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    html[data-theme="dark"] body {
+      background:
+        radial-gradient(circle at top left, rgba(10, 92, 168, 0.16), transparent 30%),
+        radial-gradient(circle at top right, rgba(247, 148, 29, 0.08), transparent 26%),
+        linear-gradient(180deg, #0b111b 0%, var(--bg) 60%, #0a0f18 100%);
+    }
+    h1, h2, h3, .hero h1, .stat strong, .percent_var, .topbar-titles strong {
+      font-family: var(--font-display);
+    }
+    /* Numeros de indicadores: fuente display + tabular-nums para que los digitos
+       no "bailen" de ancho al actualizarse, y con mas peso para que dominen
+       la jerarquia visual de cada tarjeta. */
+    .stat strong {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+    /* ==========================================================================
+       TOPBAR (banner superior fijo)
+       Barra fija en la parte superior con el logo UNAD, el titulo del sistema, el periodo actual y el contador de actualizacion. Se queda
+       visible aunque el usuario haga scroll (position: fixed).
+       ========================================================================== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      background: linear-gradient(90deg, var(--azul-unad-oscuro), var(--azul-unad));
+      border-bottom: 4px solid var(--naranja-unad);
+      color: #ffffff;
+      padding: 14px 0;
+    }
+    .topbar-inner {
+      width: min(1180px, calc(100% - 96px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 6px;
+    }
+    .topbar-logo {
+      height: 42px;
+      width: auto;
+      display: block;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 8px 16px;
+      object-fit: contain;
+    }
+    .topbar-titles {
+      line-height: 1.25;
+    }
+    .topbar-titles strong {
+      display: block;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .topbar-titles span {
+      display: block;
+      font-size: 12px;
+      color: rgba(255,255,255,0.75);
+    }
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .topbar-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px;
+      padding: 8px 14px;
+    }
+    .topbar-update {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px;
+      padding: 8px 14px;
+      white-space: nowrap;
+    }
+    .update-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--naranja-unad);
+      flex-shrink: 0;
+    }
+    /* Botones de icono en la topbar: tema oscuro/claro e imprimir. */
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.18); }
+    .icon-btn:active { transform: scale(0.94); }
+    /* Contenedor centrado que limita el ancho maximo de todo el dashboard. */
+    .shell {
+      width: min(1400px, calc(100% - 64px));
+      margin: 24px auto 40px;
+    }
+    /* Tarjeta blanca principal (con sombra y borde superior de color) que envuelve TODO el contenido: resumen-view, boton de tabla y la tabla. */
+    .dashboard-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--azul-unad);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    /* ==========================================================================
+       RESUMEN-VIEW: contenedor unico que agrupa el hero (titulo) y la cuadricula "overview" (tarjetas + graficos). Se dimensiona para
+       ocupar casi toda la altura visible de la pantalla y centra su contenido verticalmente.
+       ========================================================================== */
+    .resumen-view {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      min-height: calc(100vh - 280px);
+    }
+    /* HERO: titulo, texto introductorio y periodo actual, centrados. */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 20px;
+    }
+    .hero-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .eyebrow {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--naranja-unad-oscuro);
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 2.6vw, 34px);
+      line-height: 1.15;
+      color: var(--heading);
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 15px;
+      margin-top: 12px;
+      max-width: 100%;
+    }
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    /* Metrica hero: el numero grande y solitario que ancla la jerarquia
+       visual de toda la vista (el resto de tarjetas quedan como soporte). */
+    .hero-metric {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(160deg, var(--azul-unad-oscuro), var(--azul-unad));
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 22px 30px;
+      min-width: 168px;
+      box-shadow: var(--shadow);
+      border-bottom: 4px solid var(--naranja-unad);
+    }
+    .hero-metric-value {
+      font-family: var(--font-display);
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-metric-label {
+      margin-top: 8px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: rgba(255,255,255,0.85);
+    }
+    
+    /* OVERVIEW: fila de 3 columnas -> tarjetas de indicadores | grafico de pastel | detalle de la seleccion. */
+    .overview {
+      grid-template-columns: 1.05fr 0.85fr 1fr;
+      align-items: start;
+    }
+    
+    /* Las 4 tarjetas (Pendientes/Pagados/Generaron recibo/Total) en una cuadricula compacta de 2x2, reducidas para que quepan bien en su columna. */
+    .stats-column {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 8px;
+      align-self: start;
+    }
+    
+    /* Tarjeta individual de indicador (Pendientes/Pagados/etc), version compacta. El color (currentColor) lo define la clase de estado (.pendiente/.pagado/...). */
+    .stat {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-top: 3px solid currentColor;
+      border-radius: 10px;
+      padding: 9px 11px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+    .stat::after {
+      content: "";
+      position: absolute;
+      inset: auto -20px -20px auto;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      opacity: 0.10;
+      background: currentColor;
+    }
+    /* Mini grafico de tendencia de fondo dentro de cada tarjeta de indicador
+       (ver _sparkline_svg en Python); se omite solo el <svg> si aun no hay
+       historial, sin dejar hueco vacio. */
+    .stat-sparkline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 22px;
+      pointer-events: none;
+    }
+    .stat small {
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .stat strong {
+      font-size: 30px;
+      line-height: 1;
+      display: block;
+      margin-bottom: 2px;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .stat span {
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.25;
+    }
+    
+    /* Colores por estado, reutilizados en tarjetas, badges y graficos. */
+    .pendiente { color: var(--pendiente); }
+    .pagado { color: var(--pagado); }
+    .generado { color: var(--generado); }
+    .otro { color: var(--otro); }
+    
+    /* Panel que contiene el grafico de pastel (columna 2 del overview). */
+    .chart-panel {
+      display: flex;
+      flex-direction: column;
+      padding-left: 18px;
+      border-left: 1px solid var(--border);
+    }
+    .chart-panel h2, .detail-panel h2, .overview-left h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--heading);
+    }
+    .chart-panel p, .detail-panel > p, .overview-left > p {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chart-box {
+      min-height: 160px;
+      max-height: 200px;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: grid;
+      place-items: center;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .legend span {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    /* Porciones de la torta: cursor de mano, resaltado al pasar el mouse y
+       al estar seleccionadas (logica de clic en <script>). */
+    .pie-slice {
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.15s ease, filter 0.15s ease;
+      transform-origin: 145px 140px;
+    }
+    .pie-slice:hover {
+      opacity: 0.88;
+    }
+    .pie-slice.is-active {
+      transform: scale(1.035);
+      filter: drop-shadow(0 6px 10px rgba(0, 31, 63, 0.28));
+    }
+    #pieCenterCircle {
+      cursor: pointer;
+    }
+    /* Panel de detalle: columna 3 del overview. Muestra, bien detallada, la
+       informacion de la porcion seleccionada en la torta (cantidad, porcentaje,
+       desglose por condicion y por escuela/programa). El centro de la torta
+       siempre muestra el total general, no cambia con la seleccion. */
+    .detail-panel {
+      display: flex;
+      flex-direction: column;
+      padding-left: 18px;
+      border-left: 1px solid var(--border);
+      min-height: 0;
+    }
+    .pie-detail {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 200px;
+      max-height: 360px;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .pie-detail:not(.has-selection) {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .pie-detail-placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .pie-detail-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .pie-detail-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .pie-detail-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text);
+    }
+    .pie-detail-percent {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    /* Chips con el desglose por condicion (Nuevo/Antiguo) del estado seleccionado. */
+    .pie-detail-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pie-detail-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pie-detail-chip strong {
+      color: var(--text);
+    }
+    /* Desglose por escuela/programa del estado seleccionado, con mini barras de proporcion. */
+    .pie-detail-breakdown h3 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .pie-detail-row {
+      margin-bottom: 8px;
+    }
+    .pie-detail-row-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .pie-detail-row-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pie-detail-row-value {
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .pie-detail-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .pie-detail-bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+    .pie-detail-more {
+      margin: 4px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .pie-detail-empty {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    /* Boton para saltar directo a la tabla filtrada por el estado seleccionado. */
+    .pie-detail-btn {
+      margin-top: auto;
+      align-self: stretch;
+      border: 1px solid var(--azul-unad);
+      background: transparent;
+      color: var(--azul-unad);
+      font-weight: 700;
+      font-size: 12px;
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .pie-detail-btn:hover {
+      background: var(--azul-unad);
+      color: #fff;
+    }
+    /* ==========================================================================
+       TABLA INTERACTIVA: barra de herramientas (buscador + selects de programa/condicion), fila de filtros por estado, y la tabla en si.
+       ========================================================================== */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .menu {
+      display: inline-flex;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .menu button, .filter-chip, .stat-filter {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .menu button.active, .filter-chip.active, .stat.active {
+      background: var(--panel);
+      color: var(--heading);
+      box-shadow: 0 8px 20px rgba(0, 31, 63, 0.12);
+    }
+    .stat {
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, outline-color 0.18s ease;
+    }
+    .stat:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(0, 31, 63, 0.14);
+    }
+    .stat:focus-visible {
+      outline: 2px solid rgba(0, 51, 102, 0.45);
+      outline-offset: 2px;
+    }
+    .stat.active {
+      outline: 2px solid rgba(0, 51, 102, 0.25);
+      transform: translateY(-2px);
+    }
+    .search {
+      flex: 1;
+      min-width: 220px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fdfefe;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .select {
+      min-width: 220px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fdfefe;
+      color: var(--text);
+      font-size: 14px;
+    }
+    /* Chips de filtro por estado (Todos/Pendientes/Pagados/Generaron recibo)
+       en la misma fila que el resumen "X visibles de Y total". */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filters-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .table-summary {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    /* Controles de paginacion, debajo de la tabla. */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .pagination button {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .pagination button:hover { background: var(--bg-soft); }
+    .pagination button.active {
+      background: var(--azul-unad);
+      border-color: var(--azul-unad);
+      color: #ffffff;
+    }
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    /* Contenedor con scroll horizontal para la tabla en pantallas angostas. */
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+      table-layout: fixed;
+      background: white;
+    }
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e7edf4;
+      vertical-align: middle;
+    }
+    /* Cada celda de texto se queda en una sola linea (sin desbordar ni empujar
+       las demas columnas); si el contenido no cabe se recorta con "..." y el
+       texto completo queda disponible en el atributo title (tooltip al pasar el mouse). */
+    td.cell-truncate {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--heading);
+      background: var(--bg-soft);
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td {
+      background: #f7fafd;
+    }
+    
+    /* Etiqueta de color que muestra el estado de cada estudiante en la tabla. */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      color: white;
+    }
+    .badge.pendiente { background: var(--pendiente); color: var(--azul-unad-oscuro); }
+    .badge.pagado { background: var(--pagado); }
+    .badge.generado { background: var(--generado); }
+    .badge.otro { background: var(--otro); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 700;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--naranja-unad), var(--naranja-unad-oscuro));
+      color: white;
+    }
+    .btn.disabled {
+      background: #e7edf4;
+      color: #9aabbf;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .hidden { display: none; }
+    .muted { color: var(--muted); }
+    /* Pie de pagina institucional, centrado debajo de la tarjeta principal. */
+    .site-footer {
+      width: min(1400px, calc(100% - 64px));
+      margin: 0 auto 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .site-footer p {
+      margin: 0;
+    }
+    /* ==========================================================================
+       BOTON "Ver/Ocultar lista interactiva de estudiantes"
+       La tabla empieza colapsada (ver .table-section.is-collapsed mas abajo); este boton la despliega/oculta al hacer clic (logica en el <script>).
+       ========================================================================== */
+    .table-toggle {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+    .table-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      color: var(--heading);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .table-toggle-btn:hover {
+      transform: translateY(-2px);
+      background: var(--bg-soft);
+    }
+    .table-toggle-btn .chevron {
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+    .table-toggle-btn[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+    /* Seccion de la tabla: visible normalmente, pero con is-collapsed se oculta por completo (display:none) hasta que el usuario la despliega. */
+    .table-section {
+      grid-column: 1 / -1;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      animation: desplegarTabla 0.28s ease;
+    }
+    .table-section.is-collapsed {
+      display: none;
+    }
+    @keyframes desplegarTabla {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* ==========================================================================
+       MODAL "Desglose por escuela/programa"
+       Ventana flotante que aparece al hacer clic en una tarjeta de indicador. Overlay semitransparente + caja centrada con animacion de entrada/salida.
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 31, 63, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .modal-overlay.hidden {
+      display: none;
+    }
+    .modal-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-box {
+      width: min(760px, 94vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.24s ease, opacity 0.24s ease;
+    }
+    .modal-overlay.is-open .modal-box {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px;
+      background: linear-gradient(90deg, var(--azul-unad-oscuro), var(--azul-unad));
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+    .modal-close {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: scale(1.05);
+    }
+    .modal-body {
+      padding: 16px 22px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .modal-body p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    
+    /* Chips "Todas las condiciones / Nuevo / Antiguo" dentro del modal, para cruzar el desglose por escuela con la condicion del estudiante. */
+    .modal-condition-filter {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .modal-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .modal-chip:hover {
+      color: var(--heading);
+    }
+    .modal-chip.active {
+      background: var(--azul-unad);
+      border-color: var(--azul-unad);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(0, 51, 102, 0.22);
+    }
+    
+    /* Cuadricula responsiva con una tarjeta por escuela/programa; se adapta sola al ancho disponible (mas columnas en pantallas anchas). */
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    
+    /* Tarjeta de cada escuela/programa dentro del modal (nombre + total). */
+    .modal-item {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .modal-item-clickable {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .modal-item-clickable:hover, .modal-item-clickable:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--azul-unad);
+      box-shadow: 0 8px 16px rgba(0, 31, 63, 0.12);
+      outline: none;
+    }
+    .modal-item .modal-item-label {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+      overflow-wrap: break-word;
+    }
+    .modal-item .modal-item-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1;
+    }
+    .modal-empty {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 12px 2px;
+    }
+    /* Pie fijo del modal (no se desplaza) con el Total General, siempre visible aunque la cuadricula de arriba tenga scroll. */
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-soft);
+      flex-shrink: 0;
+    }
+    .modal-footer span {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .modal-footer strong {
+      font-size: 22px;
+      color: var(--heading);
+    }
+    /* En moviles el modal se ancla abajo como una "hoja" deslizante en vez de flotar centrado, y la cuadricula reduce el tamano minimo de columna. */
+    @media (max-width: 600px) {
+      .modal-overlay {
+        padding: 0;
+        align-items: flex-end;
+      }
+      .modal-box {
+        width: 100%;
+        max-height: 92vh;
+        border-radius: 20px 20px 0 0;
+      }
+      .modal-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      }
+      /* En pantallas muy angostas el topbar puede crecer a varias lineas
+         (logo + titulo + periodo + acciones); en vez de adivinar esa altura
+         para el padding-top fijo del body, se deja de fijar el topbar y
+         simplemente se desplaza con el resto de la pagina. */
+      .topbar {
+        position: static;
+      }
+      body {
+        padding-top: 0;
+      }
+      .topbar-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .topbar-meta {
+        margin-left: 0;
+        justify-content: flex-start;
+        width: 100%;
+      }
+    }
+    /* En pantallas medianas/tablets, el hero y el overview pasan de varias
+       columnas a una sola columna apilada. */
+    @media (max-width: 980px) {
+      .hero, .overview {
+        grid-template-columns: 1fr;
+      }
+      .sub {
+        white-space: normal;
+      }
+      .shell {
+        width: min(100% - 24px, 1360px);
+      }
+      .dashboard-card {
+        padding: 20px;
+        gap: 20px;
+      }
+      .chart-panel, .detail-panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding-left: 0;
+        padding-top: 18px;
+      }
+      .toolbar {
+        align-items: stretch;
+      }
+      .menu {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .hero-text {
+        align-items: center;
+        text-align: center;
+      }
+      .hero-metric {
+        width: 100%;
+      }
+    }
+
+    /* ==========================================================================
+       IMPRESION / EXPORTAR A PDF: oculta controles interactivos (topbar,
+       filtros, botones) y expande la tabla para que quepa en hojas
+       impresas, usando Ctrl/Cmd+P o el boton de imprimir de la topbar.
+       ========================================================================== */
+    @media print {
+      .topbar, .table-toggle, .toolbar, .filters-row, .hero-metric,
+      .chart-panel, .detail-panel, .icon-btn {
+        display: none !important;
+      }
+      body { padding-top: 0; background: #fff; }
+      .shell { width: 100%; margin: 0; }
+      .dashboard-card { box-shadow: none; border: none; padding: 0; }
+      .table-section.is-collapsed { display: block !important; }
+      .table-wrap { max-height: none !important; overflow: visible !important; }
+    }
+  </style>
+  
+</head>
+<body>
+  <!-- ============================================================
+       TOPBAR: banner fijo con logo UNAD, titulo del sistema, periodo actual y contador de actualizacion (numero + fecha/hora).
+       ============================================================ -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <img class="topbar-logo" src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_unad_color.png" alt="Logo UNAD">
+        <div class="topbar-titles">
+          <strong>Universidad Nacional Abierta y a Distancia</strong>
+          <span>Sistema de seguimiento de matricula</span>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="topbar-tag">Periodo 2601</span>
+        <span class="topbar-update">
+          <i class="update-dot" aria-hidden="true"></i>
+          Actualizacion #1 · 2026-12-17 18:00:02
+        </span>
+        <div class="topbar-actions">
+          <button type="button" id="themeToggleBtn" class="icon-btn" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar tema">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.5 5.5 0 0 1 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="printBtn" class="icon-btn" title="Imprimir o guardar como PDF" aria-label="Imprimir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="shell">
+    <div class="dashboard-card">
+    <!-- ============================================================
+         RESUMEN-VIEW: hero (titulo) + overview (tarjetas y graficos).
+         Se muestra como una sola vista al abrir el dashboard.
+         ============================================================ -->
+    <section class="resumen-view">
+    <section class="hero">
+      <div class="hero-text">
+        <div class="eyebrow">Seguimiento de facturacion 3.0</div>
+        <h1>Dashboard de estudiantes del periodo 2601</h1>
+        <p class="sub">
+          Vista ejecutiva con actualizacion automatica del estado de facturas, pagos y pendientes.
+          El archivo se regenera cada 5 minuto(s) cuando corre el script.
+        </p>
+      </div>
+      <!-- Metrica hero: el unico numero que domina la jerarquia visual de
+           la vista, tal como recomienda destacar UN dato por encima del
+           resto en vez de dejar todas las tarjetas al mismo nivel. -->
+      <div class="hero-metric" aria-label="Porcentaje de estudiantes que ya pagaron">
+        <span class="hero-metric-value">1%</span>
+        <span class="hero-metric-label">de 86 estudiantes<br>ya pagaron matrícula</span>
+      </div>
+    </section>
+
+    <section class="grid overview">
+      <div class="overview-left">
+        <h2>Indicadores generales</h2>
+        <p>Resumen del estado de facturación de los estudiantes evaluados.</p>
+        <!-- 4 tarjetas clicables: al hacer clic abren el modal de desglose por escuela/programa (ver <script> mas abajo, funcion abrirModal). -->
+        <div class="stats-column">
+          <article class="stat pendiente" data-stat-filter="No ha generado datos" tabindex="0" role="button" aria-haspopup="dialog" title="Ver desglose por escuela/programa">
+            <small>Pendientes</small>
+            <strong>83</strong>
+            <span>Estudiantes sin datos generados</span>
+            
+          </article>
+          <article class="stat pagado" data-stat-filter="Ya pagó" tabindex="0" role="button" aria-haspopup="dialog" title="Ver desglose por escuela/programa">
+            <small>Pagados</small>
+            <strong>1</strong>
+            <span>Facturas pagadas</span>
+            
+          </article>
+          <article class="stat generado" data-stat-filter="Ya generó recibo" tabindex="0" role="button" aria-haspopup="dialog" title="Ver desglose por escuela/programa">
+            <small>Generaron recibo</small>
+            <strong>2</strong>
+            <span>Facturas encontradas</span>
+            
+          </article>
+          <article class="stat otro" data-stat-filter="todos" tabindex="0" role="button" aria-haspopup="dialog" title="Ver desglose por escuela/programa">
+            <small>Total evaluado</small>
+            <strong>86</strong>
+            <span>Registros procesados en esta ejecucion</span>
+            
+          </article>
+        </div>
+
+        <!-- Boton que despliega/oculta la seccion de la tabla (colapsada por defecto). Logica en el <script>: toggleTableBtn. -->
+        <div class="table-toggle">
+          <button type="button" id="toggleTableBtn" class="table-toggle-btn" aria-expanded="false" aria-controls="tableSection">
+            <span id="toggleTableLabel">Ver lista interactiva de estudiantes</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grafico de torta interactivo: al hacer clic (o Enter/espacio) en una
+           porcion, resalta esa porcion y muestra su detalle en el panel de la
+           tercera columna. El centro siempre muestra el total general
+           (logica en <script>: mostrarDetallePie / restablecerPie). -->
+      <article class="chart-panel">
+        <h2>Distribucion general</h2>
+        <p>Grafico de torta por estado principal. Toca una porcion para ver el detalle.</p>
+        <div class="chart-box">
+          <svg id="pieChart" viewBox="0 0 360 280" width="100%" height="100%" aria-label="Grafico de torta interactivo"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background: var(--pendiente)"></i>No ha generado datos</span>
+          <span><i class="swatch" style="background: var(--pagado)"></i>Ya pagó</span>
+          <span><i class="swatch" style="background: var(--generado)"></i>Ya generó recibo</span>
+        </div>
+      </article>
+
+      <!-- Tercera columna: panel de detalle completo de la porcion de torta
+           seleccionada (cantidad, porcentaje, desglose por condicion y por
+           escuela/programa). Se llena 100% con JavaScript (mostrarDetallePie). -->
+      <article class="detail-panel">
+        <h2>Detalle de la selección</h2>
+        <p>Toca una porción del gráfico de torta para ver aquí su información completa.</p>
+        <div id="pieDetail" class="pie-detail"><span class="pie-detail-placeholder">Toca una porción de la torta para ver el detalle de ese estado.</span></div>
+      </article>
+    </section>
+    </section>
+
+    
+
+    <!-- ============================================================
+         TABLA INTERACTIVA (oculta por defecto: clase is-collapsed), en la parte
+         inferior del dashboard, con ancho completo (fuera de las 3 columnas del
+         overview) para que se muestre completa.
+         Incluye buscador, selects de programa/condicion, chips de estado, resumen de resultados y la tabla de estudiantes.
+         ============================================================ -->
+    <section class="table-section is-collapsed" id="tableSection">
+      <div class="toolbar">
+        <input id="searchInput" class="search" type="search" placeholder="Buscar por documento o estudiante">
+        <select id="programFilter" class="select">
+          <option value="todos">Todos los programas</option>
+          <option value="ECACEN">ECACEN</option><option value="ECAPMA">ECAPMA</option><option value="ECBTI">ECBTI</option><option value="ECEDU">ECEDU</option><option value="ECJP">ECJP</option><option value="ECSAH">ECSAH</option><option value="INVIL">INVIL</option><option value="ITP">ITP</option>
+        </select>
+        <select id="conditionFilter" class="select">
+          <option value="todos">Todas las condiciones</option>
+          
+        </select>
+      </div>
+
+      <!-- Chips de filtro por estado + resumen "X visibles de Y total", en la misma linea (logica en <script>: filterButtons, renderTable). -->
+      <div class="filters-row">
+        <div id="filters" class="filters">
+          <button class="filter-chip active" data-filter="todos">Todos</button>
+          <button class="filter-chip" data-filter="No ha generado datos">Pendientes</button>
+          <button class="filter-chip" data-filter="Ya pagó">Pagados</button>
+          <button class="filter-chip" data-filter="Ya generó recibo">Generaron recibo</button>
+        </div>
+        <div id="tableSummary" class="table-summary"></div>
+      </div>
+
+      <!-- Tabla de estudiantes: el <tbody> se llena dinamicamente con JavaScript (funcion renderTable), no viene precargada en el HTML. -->
+      <div class="table-wrap">
+        <table>
+          <colgroup>
+            <col style="width: 110px">
+            <col style="width: 280px">
+            <col style="width: 130px">
+            <col style="width: 110px">
+            <col style="width: 170px">
+            <col style="width: 130px">
+            <col style="width: 140px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Estudiante</th>
+              <th>Programa</th>
+              <th>Condición</th>
+              <th>Estado</th>
+              <th>Consulta</th>
+              <th>Gestion</th>
+            </tr>
+          </thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+      </div>
+      <!-- Paginacion de la tabla: evita renderizar cientos de filas de una
+           vez en el DOM cuando el listado es grande (logica en <script>: renderTable / cambiarPagina). -->
+      <div id="pagination" class="pagination"></div>
+    </section>
+    </div>
+  </div>
+
+  <!-- Pie de pagina institucional. -->
+  <footer class="site-footer">
+    <p>Universidad Nacional Abierta y a Distancia UNAD de Colombia — © Copyright UNAD 2026</p>
+  </footer>
+
+  <!-- ============================================================
+       MODAL "Desglose por escuela/programa"
+       Se abre al hacer clic en cualquiera de las 4 tarjetas de indicadores. Su contenido se genera 100% con JavaScript
+       (ver funciones abrirModal / renderModalContenido).
+       ============================================================ -->
+  <div id="statModal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Desglose por escuela/programa</h3>
+        <button type="button" id="modalClose" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="modalSubtitle"></p>
+        <!-- Chips de condicion (Todas/Nuevo/Antiguo) generados dinamicamente
+             a partir de los valores reales presentes en los datos. -->
+        <div id="modalConditionFilter" class="modal-condition-filter" role="group" aria-label="Filtrar por condicion"></div>
+        <!-- Cuadricula con una tarjeta por escuela/programa; cada tarjeta es
+             clicable y aplica ese programa como filtro en la tabla inferior. -->
+        <div id="modalGrid" class="modal-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <span>Total General</span>
+        <strong id="modalTotal">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================================================
+    // TEMA CLARO/OSCURO + IMPRIMIR
+    // Se aplica antes que el resto para evitar parpadeo visual. La preferencia
+    // se guarda en localStorage (archivo local en el navegador del usuario,
+    // no en un servidor) y respeta prefers-color-scheme si nunca se eligio.
+    // ==========================================================================
+    (function inicializarTema() {
+      const guardado = localStorage.getItem("unad-dashboard-theme");
+      const prefiereOscuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const inicial = guardado || (prefiereOscuro ? "dark" : "light");
+      if (inicial === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    })();
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const actual = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const siguiente = actual === "dark" ? "light" : "dark";
+      if (siguiente === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      localStorage.setItem("unad-dashboard-theme", siguiente);
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    // ==========================================================================
+    // DATOS INICIALES
+    // "registros" es la lista completa de estudiantes (viene del Python como JSON) y "summary"/"colorMap" alimentan los graficos de pastel y barras.
+    // ==========================================================================
+    const registros = [{"documento": "1069504706", "nombre": "KEVIN DE JESUS PADILLA SUAREZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2OTUwNDcwNg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2OTUwNDcwNg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003644551", "nombre": "NIRLEIDA MARIA SIBAJA PEREZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzY0NDU1MQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzY0NDU1MQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1072262579", "nombre": "DAYANA LIZETH SIBAJA PEREZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3MjI2MjU3OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3MjI2MjU3OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1193358977", "nombre": "MILAGRO EMILIA INDABUR TABORDA", "programa": "INVIL", "condicion": "", "estado": "Ya pagó", "estado_visual": "pagado", "documento_base64": "MTE5MzM1ODk3Nw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE5MzM1ODk3Nw==&p=MjYwMQ==", "url_gestionar": ""}, {"documento": "1066187464", "nombre": "TATIANA  RAMOS ORTIZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NjE4NzQ2NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NjE4NzQ2NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1104431049", "nombre": "DANIA  OSORIO ECHAVEZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwNDQzMTA0OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwNDQzMTA0OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1000414131", "nombre": "LEISY JOHANA TORRES LOPEZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMDQxNDEzMQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMDQxNDEzMQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003002996", "nombre": "LAURA ALEJANDRA BEDOYA GOMEZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzAwMjk5Ng==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzAwMjk5Ng==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1068656277", "nombre": "ESTEFANY PAOLA MEJIA DIAZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2ODY1NjI3Nw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2ODY1NjI3Nw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1196964554", "nombre": "LUIS EDUARDO BRAVO BASILIO", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTE5Njk2NDU1NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE5Njk2NDU1NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1072248648", "nombre": "YAQUELIN DEL CARMEN GIL CASTILLO", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3MjI0ODY0OA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3MjI0ODY0OA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1011087292", "nombre": "KAROL LORENA PEREIRA GUZMAN", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAxMTA4NzI5Mg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAxMTA4NzI5Mg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1007397938", "nombre": "ELCY SOFIA NAVARRO BARRIOS", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwNzM5NzkzOA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwNzM5NzkzOA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1102841219", "nombre": "LORENA ESTHERLY SALAS PEREZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMjg0MTIxOQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMjg0MTIxOQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "78022883", "nombre": "PEDRO JUAN GAMERO", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NzgwMjI4ODM=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NzgwMjI4ODM=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067868234", "nombre": "CINDY  HERNANDEZ PADILLA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2Nzg2ODIzNA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2Nzg2ODIzNA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1112760736", "nombre": "WILDER FABIO HERNANDEZ ZAPATA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTExMjc2MDczNg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTExMjc2MDczNg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1102863703", "nombre": "MARYSOL  HERNANDEZ ARENAS", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMjg2MzcwMw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMjg2MzcwMw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1102852289", "nombre": "PATRICIA SAIBET SALAZAR GRAU", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMjg1MjI4OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMjg1MjI4OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "72127099", "nombre": "HERNAN DARIO VILLEGAS HERNANDEZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NzIxMjcwOTk=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NzIxMjcwOTk=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1102860070", "nombre": "GENESY  PEREZ JORGE", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMjg2MDA3MA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMjg2MDA3MA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1102842776", "nombre": "MELIISA ANDREA MUÑOZ VERGARA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMjg0Mjc3Ng==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMjg0Mjc3Ng==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1073983666", "nombre": "URYS MILETH HERNANDEZ ALVAREZ", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3Mzk4MzY2Ng==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3Mzk4MzY2Ng==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1064187353", "nombre": "JOSE MANUEL VERGARA MONTES", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NDE4NzM1Mw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NDE4NzM1Mw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067907030", "nombre": "BERTHA LUZ COGOLLO SILVA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NzkwNzAzMA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NzkwNzAzMA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1069479489", "nombre": "ALVARO JAVIER PACHECO BARRIOS", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2OTQ3OTQ4OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2OTQ3OTQ4OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1066181035", "nombre": "ANIBAL DE JESUS CARRASCAL PADILLA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NjE4MTAzNQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NjE4MTAzNQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "50959594", "nombre": "OLGA MARGARITA PACHECO ROMERO", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NTA5NTk1OTQ=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NTA5NTk1OTQ=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1069498384", "nombre": "CAROLINA  MENDEZ MERCADO", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2OTQ5ODM4NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2OTQ5ODM4NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "30581561", "nombre": "LELI LILIANA DIAZ IZQUIERDO", "programa": "INVIL", "condicion": "", "estado": "Ya generó recibo", "estado_visual": "generado", "documento_base64": "MzA1ODE1NjE=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MzA1ODE1NjE=&p=MjYwMQ==", "url_gestionar": ""}, {"documento": "32797096", "nombre": "LUZ DIVINA ALTAMAR DE HOYOS", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MzI3OTcwOTY=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MzI3OTcwOTY=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "30666246", "nombre": "NORMA DEL CARMEN GONZALEZ VALDES", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MzA2NjYyNDY=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MzA2NjYyNDY=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067931068", "nombre": "JOSE MARIO VILLADIEGO RAMOS", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NzkzMTA2OA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NzkzMTA2OA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "30576787", "nombre": "SANTA MARIA ARRIETA LORA", "programa": "INVIL", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MzA1NzY3ODc=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MzA1NzY3ODc=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1066730337", "nombre": "JHON JAIDER SOTO ANAYA", "programa": "ITP", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NjczMDMzNw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NjczMDMzNw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1000662076", "nombre": "ANGIE MANUELA ESPINOSA PEREIRA", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMDY2MjA3Ng==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMDY2MjA3Ng==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1041261534", "nombre": "RUBEN DARIO GONZALEZ HOYOS", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA0MTI2MTUzNA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA0MTI2MTUzNA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067091559", "nombre": "LEMUEL ALEJANDRO ZULETA MONTIEL", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NzA5MTU1OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NzA5MTU1OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1152206153", "nombre": "NINI YULIANA RENDON BUITRAGO", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTE1MjIwNjE1Mw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE1MjIwNjE1Mw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067854068", "nombre": "WBER ALBERTO TOSCANO GARCES", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2Nzg1NDA2OA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2Nzg1NDA2OA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1063726671", "nombre": "EVER JOSE OSORIO YANCES", "programa": "ECJP", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2MzcyNjY3MQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2MzcyNjY3MQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003060808", "nombre": "JHON JAIRO FLOREZ DE LA CRUZ", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzA2MDgwOA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzA2MDgwOA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003058738", "nombre": "MILEIDYS DEL CARMEN HUMANEZ RIVERO", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzA1ODczOA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzA1ODczOA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "30574239", "nombre": "MARIA ESTELA ANAYA RIVERA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MzA1NzQyMzk=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MzA1NzQyMzk=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "26040461", "nombre": "XENIA MARIA BUELVAS ZAPA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MjYwNDA0NjE=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MjYwNDA0NjE=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003591263", "nombre": "EFRAIN ELIAS AVENDANO MONTES", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzU5MTI2Mw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzU5MTI2Mw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1065001702", "nombre": "AURA MELISA BEDOYA MARTINEZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NTAwMTcwMg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NTAwMTcwMg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1004345474", "nombre": "JONATHAN ALEXANDER GARCIA FINCE", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwNDM0NTQ3NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwNDM0NTQ3NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1063646877", "nombre": "ANYI PAOLA MANGONEZ ARGUMEDO", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2MzY0Njg3Nw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2MzY0Njg3Nw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1063176836", "nombre": "JORGE HUMBERTO CANTILLO GONZALEZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2MzE3NjgzNg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2MzE3NjgzNg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1001882550", "nombre": "SIRLY ALEJANDRA ROJAS VEGA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMTg4MjU1MA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMTg4MjU1MA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1069470707", "nombre": "ANGELICA MARIA MARTINEZ DEULOFEU", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2OTQ3MDcwNw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2OTQ3MDcwNw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1193217020", "nombre": "NATALIA  HERNANDEZ SUAREZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTE5MzIxNzAyMA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE5MzIxNzAyMA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1196970049", "nombre": "MARIA MERCEDES MARTINEZ DIAZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTE5Njk3MDA0OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE5Njk3MDA0OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003500789", "nombre": "MARIA BELEN SERPA AVILEZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzUwMDc4OQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzUwMDc4OQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003206419", "nombre": "KAREN LORENA AVILA HOYOS", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzIwNjQxOQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzIwNjQxOQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1068136243", "nombre": "ARIANA PILAR PIMIENTA VERGARA", "programa": "ECSAH", "condicion": "", "estado": "Ya generó recibo", "estado_visual": "generado", "documento_base64": "MTA2ODEzNjI0Mw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2ODEzNjI0Mw==&p=MjYwMQ==", "url_gestionar": ""}, {"documento": "1003069792", "nombre": "KETY ELENA OVIEDO MORA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzA2OTc5Mg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzA2OTc5Mg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1137974533", "nombre": "LUNA  VELLOJIN ARGUMEDO", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEzNzk3NDUzMw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEzNzk3NDUzMw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1072249105", "nombre": "MARIA BELEN OSORIO ORTEGA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3MjI0OTEwNQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3MjI0OTEwNQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1067166834", "nombre": "ANA MARIA TORRALVO BLANQUICET", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NzE2NjgzNA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NzE2NjgzNA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1068136254", "nombre": "ZHARICK  OSPINO CORONADO", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2ODEzNjI1NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2ODEzNjI1NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003644271", "nombre": "KATERINE  CARABALLO DUMET", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzY0NDI3MQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzY0NDI3MQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1100247820", "nombre": "ELIZABETH  SENA NAVARRO", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwMDI0NzgyMA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwMDI0NzgyMA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1065012662", "nombre": "DANIELA  CASTILLA", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2NTAxMjY2Mg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2NTAxMjY2Mg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "50980294", "nombre": "SONIA ISABEL DIAZ", "programa": "ECJP", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NTA5ODAyOTQ=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NTA5ODAyOTQ=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "80062861", "nombre": "JOSE ALFREDO AGAMEZ", "programa": "ECJP", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "ODAwNjI4NjE=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=ODAwNjI4NjE=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "50958555", "nombre": "DIDIER LUZ DIAZ ALTAMAR", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NTA5NTg1NTU=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NTA5NTg1NTU=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1104377558", "nombre": "KAREN LISET MOLINA DIAZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTEwNDM3NzU1OA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTEwNDM3NzU1OA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1038478529", "nombre": "WENDY VANESA RODRIGUEZ GOMEZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAzODQ3ODUyOQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAzODQ3ODUyOQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "10782527", "nombre": "ALVARO ENRIQUE LOPEZ GONZALEZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3ODI1Mjc=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3ODI1Mjc=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "26176207", "nombre": "GLENIS DORELVIS AYALA AYALA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MjYxNzYyMDc=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MjYxNzYyMDc=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1233343628", "nombre": "JOSE ALEJANDRO MONTIEL PAYARES", "programa": "ECEDU", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTIzMzM0MzYyOA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTIzMzM0MzYyOA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1068588284", "nombre": "MARIA JOSE MONTIEL PAYARES", "programa": "ECEDU", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2ODU4ODI4NA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2ODU4ODI4NA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1072252713", "nombre": "AURELIO ENRIQUE CORONADO ANGULO", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA3MjI1MjcxMw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA3MjI1MjcxMw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1068137032", "nombre": "JUAN PABLO ZARANTE TRUAQUERO", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2ODEzNzAzMg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2ODEzNzAzMg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "43417632", "nombre": "FLORELEY  MONTOYA OCHOA", "programa": "ECACEN", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NDM0MTc2MzI=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NDM0MTc2MzI=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1063354015", "nombre": "YEIDER DAVID CASTILLO DIAZ", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2MzM1NDAxNQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2MzM1NDAxNQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003058738", "nombre": "MILEIDYS DEL CARMEN HUMANEZ RIVERO", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzA1ODczOA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzA1ODczOA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1069474480", "nombre": "ULISES JOSE DIAZ TORRES", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTA2OTQ3NDQ4MA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTA2OTQ3NDQ4MA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1007299023", "nombre": "CAMILA GISETH ARGEL RIVERO", "programa": "ECBTI", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwNzI5OTAyMw==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwNzI5OTAyMw==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1003466685", "nombre": "YULISA  HOYOS VILLALOBOS", "programa": "ECAPMA", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAwMzQ2NjY4NQ==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAwMzQ2NjY4NQ==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "98687890", "nombre": "LUIS FERNANDO VIVAS PEREZ", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "OTg2ODc4OTA=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=OTg2ODc4OTA=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1020718612", "nombre": "CARMEN CECILIA CADENA ACEVEDO", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTAyMDcxODYxMg==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTAyMDcxODYxMg==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "51917620", "nombre": "YANETH DE JESUS GALINDO MORA", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "NTE5MTc2MjA=", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=NTE5MTc2MjA=&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}, {"documento": "1193153790", "nombre": "ROSA ISELA HERNANDEZ CABALLERO", "programa": "ECSAH", "condicion": "", "estado": "No ha generado datos", "estado_visual": "pendiente", "documento_base64": "MTE5MzE1Mzc5MA==", "periodo_base64": "MjYwMQ==", "url_consulta": "https://rca.unad.edu.co/moodle/ryc/reimpresion/resumen.php?d=MTE5MzE1Mzc5MA==&p=MjYwMQ==", "url_gestionar": "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332"}];
+    const summary = {
+      pendientes: 83,
+      pagados: 1,
+      generados: 2
+    };
+
+    // Colores usados por los graficos SVG (pastel y barras) para cada estado.
+    const colorMap = {
+      "No ha generado datos": "#F7941D",
+      "Ya pagó": "#1E8449",
+      "Ya generó recibo": "#003366"
+    };
+
+    // --- Referencias a elementos del DOM: tabla, buscador, filtros ---
+    const body = document.getElementById("studentsBody");
+    const searchInput = document.getElementById("searchInput");
+    const programFilter = document.getElementById("programFilter");
+    const conditionFilter = document.getElementById("conditionFilter");
+    const filterButtons = Array.from(document.querySelectorAll(".filter-chip"));
+    const statCards = Array.from(document.querySelectorAll(".stat[data-stat-filter]"));
+    const tableSummary = document.getElementById("tableSummary");
+    const tableSection = document.getElementById("tableSection");
+    const toggleTableBtn = document.getElementById("toggleTableBtn");
+    const toggleTableLabel = document.getElementById("toggleTableLabel");
+    // Filtros activos de la tabla: por estado, por programa y por condicion.
+    let activeFilter = "todos";
+    let activeProgram = "todos";
+    let activeCondition = "todos";
+
+    // --- Referencias a elementos del DOM: modal de desglose por escuela ---
+    const modalOverlay = document.getElementById("statModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSubtitle = document.getElementById("modalSubtitle");
+    const modalConditionFilter = document.getElementById("modalConditionFilter");
+    const modalGrid = document.getElementById("modalGrid");
+    const modalTotal = document.getElementById("modalTotal");
+    const modalClose = document.getElementById("modalClose");
+
+    // Valores unicos de "condicion" presentes en los datos (p.ej. Nuevo/Antiguo), usados para generar los chips de filtro dentro del modal.
+    const condicionesUnicas = Array.from(
+      new Set(registros.map((registro) => (registro.condicion || "").trim()).filter(Boolean))
+    ).sort();
+
+    // Filtros activos dentro del modal (se reinician cada vez que se abre).
+    let modalFiltroActivo = "todos";
+    let modalCondicionActiva = "todos";
+
+    // Traduce el valor interno del filtro de estado a la etiqueta que se muestra en el titulo del modal (p.ej. "Ya pagó" -> "Pagados").
+    const etiquetasMetrica = {
+      "No ha generado datos": "Pendientes",
+      "Ya pagó": "Pagados",
+      "Ya generó recibo": "Generaron recibo",
+      "todos": "Total evaluado"
+    };
+
+    // ==========================================================================
+    // MOSTRAR / OCULTAR LA TABLA INTERACTIVA
+    // La tabla arranca colapsada (is-collapsed). Estas funciones la muestran u ocultan y actualizan el texto/estado del boton correspondiente.
+    // ==========================================================================
+    function mostrarTablaInteractiva() {
+      tableSection.classList.remove("is-collapsed");
+      toggleTableBtn.setAttribute("aria-expanded", "true");
+      toggleTableLabel.textContent = "Ocultar lista interactiva de estudiantes";
+    }
+
+    function ocultarTablaInteractiva() {
+      tableSection.classList.add("is-collapsed");
+      toggleTableBtn.setAttribute("aria-expanded", "false");
+      toggleTableLabel.textContent = "Ver lista interactiva de estudiantes";
+    }
+
+    toggleTableBtn.addEventListener("click", () => {
+      if (tableSection.classList.contains("is-collapsed")) {
+        mostrarTablaInteractiva();
+        tableSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        ocultarTablaInteractiva();
+      }
+    });
+
+    // ==========================================================================
+    // FILTRADO Y RENDER DE LA TABLA DE ESTUDIANTES
+    // ==========================================================================
+
+    // Normaliza el estado de un registro a uno de los 3 estados principales (por si llegara algun valor inesperado, lo trata como "Ya pagó").
+    function estadoAgrupado(estado) {
+      if (estado === "No ha generado datos" || estado === "Ya pagó" || estado === "Ya generó recibo") return estado;
+      return "Ya pagó";
+    }
+
+    // Aplica busqueda de texto + filtros de programa/condicion/estado sobre el arreglo completo de "registros" y devuelve el subconjunto visible.
+    function filtrarRegistros() {
+      const term = searchInput.value.trim().toLowerCase();
+      return registros.filter((registro) => {
+        const coincideBusqueda =
+          registro.documento.toLowerCase().includes(term) ||
+          (registro.nombre || "").toLowerCase().includes(term) ||
+          registro.estado.toLowerCase().includes(term);
+
+        if (!coincideBusqueda) return false;
+        if (activeProgram !== "todos" && (registro.programa || "") !== activeProgram) return false;
+        if (activeCondition !== "todos" && (registro.condicion || "") !== activeCondition) return false;
+        if (activeFilter === "todos") return true;
+        return estadoAgrupado(registro.estado) === activeFilter;
+      });
+    }
+
+    // Devuelve la clase CSS del badge de color segun el estado visual
+    // precalculado en Python (estado_visual).
+    function badgeClass(estadoVisual) {
+      if (estadoVisual === "pendiente") return "pendiente";
+      if (estadoVisual === "pagado") return "pagado";
+      if (estadoVisual === "generado") return "generado";
+      return "otro";
+    }
+
+    // Vuelve a dibujar el <tbody> de la tabla con los registros filtrados y
+    // actualiza el texto "X estudiante(s) visibles de Y total".
+    const TAMANO_PAGINA = 50;
+    let paginaActual = 1;
+    const paginationEl = document.getElementById("pagination");
+
+    function cambiarPagina(pagina) {
+      paginaActual = pagina;
+      renderTable(false);
+    }
+
+    function renderTable(reiniciarPagina = true) {
+      const items = filtrarRegistros();
+      const totalPaginas = Math.max(1, Math.ceil(items.length / TAMANO_PAGINA));
+      if (reiniciarPagina) paginaActual = 1;
+      if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+
+      const inicio = (paginaActual - 1) * TAMANO_PAGINA;
+      const itemsPagina = items.slice(inicio, inicio + TAMANO_PAGINA);
+
+      body.innerHTML = itemsPagina.map((registro) => {
+        const puedeGestionar = registro.estado === "No ha generado datos";
+        const gestionHtml = puedeGestionar
+          ? `<a class="btn primary" href="${registro.url_gestionar}" target="_blank" rel="noopener noreferrer">Gestionar</a>`
+          : `<span class="btn disabled">No aplica</span>`;
+
+        return `
+          <tr>
+            <td class="cell-truncate" title="${registro.documento || ""}">${registro.documento || "-"}</td>
+            <td class="cell-truncate" title="${registro.nombre || ""}">${registro.nombre || "-"}</td>
+            <td class="cell-truncate" title="${registro.programa || ""}">${registro.programa || "-"}</td>
+            <td class="cell-truncate" title="${registro.condicion || ""}">${registro.condicion || "-"}</td>
+            <td class="cell-truncate"><span class="badge ${badgeClass(registro.estado_visual)}">${registro.estado}</span></td>
+            <td>${registro.url_consulta ? `<a class="btn primary" href="${registro.url_consulta}" target="_blank" rel="noopener noreferrer">Ver consulta</a>` : `<span class="muted">Sin consulta</span>`}</td>
+            <td>${gestionHtml}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (items.length === 0) {
+        tableSummary.textContent = `Ningun estudiante coincide con los filtros actuales.`;
+      } else {
+        const desde = inicio + 1;
+        const hasta = Math.min(inicio + TAMANO_PAGINA, items.length);
+        tableSummary.textContent = `Mostrando ${desde}-${hasta} de ${items.length} estudiante(s) (de ${registros.length} total).`;
+      }
+
+      // --- Controles de paginacion: Anterior, numeros (con elipsis si hay muchas), Siguiente. ---
+      if (totalPaginas <= 1) {
+        paginationEl.innerHTML = "";
+      } else {
+        const botones = [];
+        botones.push(`<button ${paginaActual === 1 ? "disabled" : ""} data-page="${paginaActual - 1}">‹</button>`);
+        for (let p = 1; p <= totalPaginas; p++) {
+          const esBorde = p === 1 || p === totalPaginas || Math.abs(p - paginaActual) <= 1;
+          if (esBorde) {
+            botones.push(`<button class="${p === paginaActual ? "active" : ""}" data-page="${p}">${p}</button>`);
+          } else if (Math.abs(p - paginaActual) === 2) {
+            botones.push(`<span class="muted">…</span>`);
+          }
+        }
+        botones.push(`<button ${paginaActual === totalPaginas ? "disabled" : ""} data-page="${paginaActual + 1}">›</button>`);
+        paginationEl.innerHTML = botones.join("");
+        paginationEl.querySelectorAll("button[data-page]").forEach((btn) => {
+          btn.addEventListener("click", () => cambiarPagina(Number(btn.dataset.page)));
+        });
+      }
+    }
+
+    // ==========================================================================
+    // GRAFICO DE TORTA (interactivo)
+    // Se dibuja a mano con geometria SVG (sin librerias externas), usando los conteos de "summary". polarToCartesian/piePath son helpers de
+    // trigonometria para calcular las porciones del pastel.
+    // ==========================================================================
+    function polarToCartesian(cx, cy, r, angle) {
+      return {
+        x: cx + r * Math.cos((angle - 90) * Math.PI / 180),
+        y: cy + r * Math.sin((angle - 90) * Math.PI / 180)
+      };
+    }
+
+    function piePath(cx, cy, r, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, r, endAngle);
+      const end = polarToCartesian(cx, cy, r, startAngle);
+      const largeArcFlag = endAngle - startAngle <= 180 ? 0 : 1;
+      return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x} ${end.y} Z`;
+    }
+
+    const pieChartEl = document.getElementById("pieChart");
+    const pieDetailEl = document.getElementById("pieDetail");
+    const totalGeneral = summary.pendientes + summary.pagados + summary.generados;
+
+    // Dibuja el grafico de torta (Pendientes/Pagados/Generaron) con el total
+    // en el centro. Cada porcion queda marcada con data-label/data-value/
+    // data-porcentaje para poder mostrar su detalle al hacer clic.
+    function renderPieChart() {
+      const entries = [
+        ["No ha generado datos", summary.pendientes],
+        ["Ya pagó", summary.pagados],
+        ["Ya generó recibo", summary.generados]
+      ];
+      const total = totalGeneral || 1;
+      let current = 0;
+      let paths = "";
+
+      entries.forEach(([label, value]) => {
+        if (!value) return;
+        const angle = (value / total) * 360;
+        const path = piePath(145, 140, 98, current, current + angle);
+        const porcentaje = ((value / total) * 100).toFixed(1);
+        paths += `<path class="pie-slice" tabindex="0" role="button" data-label="${label}" data-value="${value}" data-porcentaje="${porcentaje}" aria-label="${label}: ${value} estudiantes" d="${path}" fill="${colorMap[label]}" stroke="#fbfcfe" stroke-width="3"></path>`;
+        current += angle;
+      });
+
+      pieChartEl.innerHTML = `
+        ${paths}
+        <circle id="pieCenterCircle" cx="145" cy="140" r="48" fill="#fbfcfe" role="button" tabindex="0" aria-label="Ver el total general"></circle>
+        <text id="pieCenterValue" x="145" y="132" text-anchor="middle" font-size="34" font-weight="700" fill="#172233">${total}</text>
+        <text id="pieCenterLabel" x="145" y="157" text-anchor="middle" font-size="12" fill="#5b6b80">estudiantes</text>
+      `;
+    }
+
+    // Marca como activa la porcion seleccionada y muestra su detalle en el
+    // panel lateral. El centro de la torta NO cambia: siempre muestra el
+    // total general de estudiantes.
+    function mostrarDetallePie(slice) {
+      const label = slice.dataset.label;
+      const value = Number(slice.dataset.value);
+      const porcentaje = slice.dataset.porcentaje;
+      const color = colorMap[label] || "#5b6b80";
+
+      pieChartEl.querySelectorAll(".pie-slice").forEach((el) => el.classList.remove("is-active"));
+      slice.classList.add("is-active");
+
+      if (!pieDetailEl) return;
+
+      // Desglose por condicion (Nuevo/Antiguo/etc) dentro de este estado.
+      const conteosCondicion = {};
+      registros.forEach((registro) => {
+        if (estadoAgrupado(registro.estado) !== label) return;
+        const clave = (registro.condicion || "").trim() || "Sin condición";
+        conteosCondicion[clave] = (conteosCondicion[clave] || 0) + 1;
+      });
+      const filasCondicion = Object.entries(conteosCondicion).sort((a, b) => b[1] - a[1]);
+      const condicionHtml = filasCondicion.length
+        ? `<div class="pie-detail-chips">${filasCondicion.map(([cond, cant]) => `<span class="pie-detail-chip">${cond}: <strong>${cant}</strong></span>`).join("")}</div>`
+        : "";
+
+      // Desglose por escuela/programa dentro de este estado (top 8, ordenado de mayor a menor).
+      const conteosPrograma = calcularDesglosePorPrograma(label, "todos");
+      const filasPrograma = Object.entries(conteosPrograma).sort((a, b) => b[1] - a[1]);
+      const topProgramas = filasPrograma.slice(0, 8);
+      const restoProgramas = filasPrograma.length - topProgramas.length;
+      const filasProgramaHtml = topProgramas.length
+        ? topProgramas.map(([programa, cantidad]) => {
+            const pctPrograma = value ? ((cantidad / value) * 100).toFixed(1) : "0.0";
+            const etiquetaPrograma = programa || "Sin escuela/programa";
+            return `
+              <div class="pie-detail-row">
+                <div class="pie-detail-row-top">
+                  <span class="pie-detail-row-label" title="${etiquetaPrograma}">${etiquetaPrograma}</span>
+                  <span class="pie-detail-row-value">${cantidad}</span>
+                </div>
+                <div class="pie-detail-bar"><span style="width:${pctPrograma}%; background:${color}"></span></div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="pie-detail-empty">Sin registros para este estado.</p>`;
+      const masProgramasHtml = restoProgramas > 0
+        ? `<p class="pie-detail-more">+ ${restoProgramas} escuela(s)/programa(s) más.</p>`
+        : "";
+
+      pieDetailEl.innerHTML = `
+        <div class="pie-detail-header">
+          <span class="pie-detail-label"><i class="swatch" style="background:${color}"></i>${label}</span>
+          <span class="pie-detail-value">${value}</span>
+          <span class="pie-detail-percent">${porcentaje}% del total evaluado</span>
+        </div>
+        ${condicionHtml}
+        <div class="pie-detail-breakdown">
+          <h3>Por escuela/programa</h3>
+          ${filasProgramaHtml}
+          ${masProgramasHtml}
+        </div>
+        <button type="button" class="pie-detail-btn" id="pieDetailVerTabla" data-estado="${encodeURIComponent(label)}">Ver estos estudiantes en la tabla</button>
+      `;
+      pieDetailEl.classList.add("has-selection");
+    }
+
+    // Quita la seleccion y vuelve a mostrar el mensaje de ayuda en el panel
+    // lateral (se usa al hacer clic de nuevo sobre la porcion activa, o en
+    // el circulo central). El total del centro nunca cambia.
+    function restablecerPie() {
+      pieChartEl.querySelectorAll(".pie-slice").forEach((el) => el.classList.remove("is-active"));
+
+      if (pieDetailEl) {
+        pieDetailEl.innerHTML = `<span class="pie-detail-placeholder">Toca una porción de la torta para ver el detalle de ese estado.</span>`;
+        pieDetailEl.classList.remove("has-selection");
+      }
+    }
+
+    // Clic o teclado (Enter/espacio) sobre una porcion de la torta, o sobre
+    // el circulo central para volver al total general.
+    pieChartEl.addEventListener("click", (event) => {
+      const slice = event.target.closest(".pie-slice");
+      if (slice) {
+        if (slice.classList.contains("is-active")) {
+          restablecerPie();
+        } else {
+          mostrarDetallePie(slice);
+        }
+        return;
+      }
+      if (event.target.closest("#pieCenterCircle")) {
+        restablecerPie();
+      }
+    });
+    pieChartEl.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const slice = event.target.closest(".pie-slice");
+      if (slice) {
+        event.preventDefault();
+        if (slice.classList.contains("is-active")) {
+          restablecerPie();
+        } else {
+          mostrarDetallePie(slice);
+        }
+        return;
+      }
+      if (event.target.closest("#pieCenterCircle")) {
+        event.preventDefault();
+        restablecerPie();
+      }
+    });
+
+    // Boton "Ver estos estudiantes en la tabla" dentro del panel de detalle
+    // (columna 3): filtra la tabla por el estado seleccionado en la torta,
+    // la despliega si estaba oculta y hace scroll hasta ella.
+    pieDetailEl.addEventListener("click", (event) => {
+      const boton = event.target.closest("#pieDetailVerTabla");
+      if (!boton) return;
+      const estado = decodeURIComponent(boton.dataset.estado || "todos");
+      setActiveFilter(estado);
+      mostrarTablaInteractiva();
+      tableSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // ==========================================================================
+    // MODAL "Desglose por escuela/programa"
+    // Se abre al hacer clic en una tarjeta de indicador (Pendientes/Pagados/Generaron recibo/Total). Agrupa los registros filtrados por escuela y
+    // permite refinar por condicion (Nuevo/Antiguo) con los chips.
+    // ==========================================================================
+
+    // Cuenta cuantos registros hay por escuela/programa, aplicando el filtro de estado (filtro) y el de condicion actualmente activos en el modal.
+    function calcularDesglosePorPrograma(filtro, condicion) {
+      const conteos = {};
+      registros.forEach((registro) => {
+        if (filtro !== "todos" && estadoAgrupado(registro.estado) !== filtro) return;
+        if (condicion !== "todos" && (registro.condicion || "").trim() !== condicion) return;
+        const clave = (registro.programa || "").trim();
+        conteos[clave] = (conteos[clave] || 0) + 1;
+      });
+      return conteos;
+    }
+
+    // Dibuja los chips "Todas las condiciones / Nuevo / Antiguo" (los valores salen de condicionesUnicas) y marca como activo el seleccionado.
+    function renderModalCondicionChips() {
+      const opciones = ["todos", ...condicionesUnicas];
+      modalConditionFilter.innerHTML = opciones.map((valor) => `
+        <button type="button" class="modal-chip${valor === modalCondicionActiva ? " active" : ""}" data-condicion="${valor}">
+          ${valor === "todos" ? "Todas las condiciones" : valor}
+        </button>
+      `).join("");
+    }
+
+    // Recalcula y pinta el titulo, subtitulo, la cuadricula de escuelas y el Total General del modal, segun modalFiltroActivo + modalCondicionActiva.
+    function renderModalContenido() {
+      const etiqueta = etiquetasMetrica[modalFiltroActivo] || modalFiltroActivo;
+      const conteos = calcularDesglosePorPrograma(modalFiltroActivo, modalCondicionActiva);
+      const filas = Object.entries(conteos).sort((a, b) => b[1] - a[1]);
+      const total = filas.reduce((acc, [, valor]) => acc + valor, 0);
+      const sufijoCondicion = modalCondicionActiva === "todos" ? "" : ` · Condicion: ${modalCondicionActiva}`;
+
+      modalTitle.textContent = `Desglose por escuela/programa — ${etiqueta}`;
+      modalSubtitle.textContent = `Distribucion de "${etiqueta}"${sufijoCondicion} agrupada por escuela/programa. Haz clic en una escuela/programa para filtrar la tabla.`;
+      modalGrid.innerHTML = filas.length
+        ? filas.map(([clave, valor]) => {
+            const etiquetaPrograma = clave || "Sin escuela/programa";
+            const esClicable = Boolean(clave);
+            return `
+              <div class="modal-item${esClicable ? " modal-item-clickable" : ""}" data-programa="${encodeURIComponent(clave)}"${esClicable ? ' role="button" tabindex="0"' : ""} title="${esClicable ? "Filtrar la tabla por esta escuela/programa" : ""}">
+                <span class="modal-item-label">${etiquetaPrograma}</span>
+                <span class="modal-item-value">${valor}</span>
+              </div>
+            `;
+          }).join("")
+        : `<div class="modal-empty">Sin registros para esta categoria.</div>`;
+      modalTotal.textContent = total;
+    }
+
+    // Abre el modal para la metrica indicada (p.ej. "Ya pagó"), reinicia el filtro de condicion a "todos" y dispara la animacion de entrada.
+    function abrirModal(filtro) {
+      modalFiltroActivo = filtro;
+      modalCondicionActiva = "todos";
+      renderModalCondicionChips();
+      renderModalContenido();
+
+      modalOverlay.classList.remove("hidden");
+      modalOverlay.setAttribute("aria-hidden", "false");
+      requestAnimationFrame(() => modalOverlay.classList.add("is-open"));
+    }
+
+    // Cierra el modal con animacion de salida (espera a que termine la transicion CSS antes de aplicar "hidden" con display:none).
+    function cerrarModal() {
+      modalOverlay.classList.remove("is-open");
+      modalOverlay.setAttribute("aria-hidden", "true");
+      setTimeout(() => {
+        if (!modalOverlay.classList.contains("is-open")) {
+          modalOverlay.classList.add("hidden");
+        }
+      }, 220);
+    }
+
+    // Cerrar el modal: boton X, clic fuera de la caja, o tecla Escape.
+    modalClose.addEventListener("click", cerrarModal);
+    modalOverlay.addEventListener("click", (event) => {
+      if (event.target === modalOverlay) cerrarModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && modalOverlay.classList.contains("is-open")) cerrarModal();
+    });
+    
+    // Clic en un chip de condicion: cambia el filtro y vuelve a pintar el modal.
+    modalConditionFilter.addEventListener("click", (event) => {
+      const boton = event.target.closest(".modal-chip");
+      if (!boton) return;
+      modalCondicionActiva = boton.dataset.condicion;
+      renderModalCondicionChips();
+      renderModalContenido();
+    });
+
+    // Al hacer clic en una escuela/programa dentro del modal: aplica ese
+    // programa (y la condicion activa, si hay una) como filtro de la tabla,
+    // cierra el modal, despliega la tabla si estaba oculta y hace scroll
+    // hasta ella para mostrar el resultado filtrado.
+    function aplicarFiltroDesdeModal(programaCodificado) {
+      const programa = decodeURIComponent(programaCodificado || "");
+      if (!programa) return;
+
+      programFilter.value = programa;
+      activeProgram = programFilter.value === programa ? programa : "todos";
+
+      if (modalCondicionActiva !== "todos") {
+        conditionFilter.value = modalCondicionActiva;
+        activeCondition = conditionFilter.value === modalCondicionActiva ? modalCondicionActiva : "todos";
+      }
+
+      cerrarModal();
+      setActiveFilter(modalFiltroActivo);
+      mostrarTablaInteractiva();
+
+      tableSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Clic o teclado (Enter/espacio) sobre una tarjeta de escuela/programa.
+    modalGrid.addEventListener("click", (event) => {
+      const item = event.target.closest(".modal-item-clickable");
+      if (!item) return;
+      aplicarFiltroDesdeModal(item.dataset.programa);
+    });
+    modalGrid.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const item = event.target.closest(".modal-item-clickable");
+      if (!item) return;
+      event.preventDefault();
+      aplicarFiltroDesdeModal(item.dataset.programa);
+    });
+
+    // ==========================================================================
+    // FILTROS DE LA TABLA Y EVENTOS DE INTERACCION
+    // ==========================================================================
+
+    // Cambia el filtro de estado activo (Todos/Pendientes/Pagados/Generaron),
+    // resalta el chip y la tarjeta correspondientes, y vuelve a pintar la tabla.
+    function setActiveFilter(filter) {
+      activeFilter = filter;
+      filterButtons.forEach((item) => item.classList.toggle("active", item.dataset.filter === filter));
+      statCards.forEach((item) => item.classList.toggle("active", item.dataset.statFilter === filter));
+      renderTable();
+    }
+
+    // Clic en los chips "Todos/Pendientes/Pagados/Generaron recibo".
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        setActiveFilter(button.dataset.filter);
+      });
+    });
+
+    // Clic (o teclado) en una tarjeta de indicador: filtra la tabla por ese
+    // estado Y ademas abre el modal de desglose por escuela/programa.
+    statCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        setActiveFilter(card.dataset.statFilter);
+        abrirModal(card.dataset.statFilter);
+      });
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setActiveFilter(card.dataset.statFilter);
+          abrirModal(card.dataset.statFilter);
+        }
+      });
+    });
+
+    // Buscador de texto y selects de programa/condicion: cada cambio vuelve
+    // a filtrar y redibujar la tabla.
+    searchInput.addEventListener("input", renderTable);
+    programFilter.addEventListener("change", () => {
+      activeProgram = programFilter.value;
+      renderTable();
+    });
+    conditionFilter.addEventListener("change", () => {
+      activeCondition = conditionFilter.value;
+      renderTable();
+    });
+
+    // ==========================================================================
+    // INICIALIZACION: se ejecuta una vez al cargar la pagina, dibuja el grafico de torta, deja "Todos" como filtro activo y pinta la tabla por
+    // primera vez (aunque la seccion siga colapsada hasta que el usuario la abra).
+    // ==========================================================================
+    renderPieChart();
+    setActiveFilter("todos");
+    renderTable();
+  </script>
+</body>
+</html>

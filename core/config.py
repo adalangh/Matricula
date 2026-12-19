@@ -23,7 +23,8 @@ URL_GESTIONAR = os.environ.get(
     "https://rca.unad.edu.co/moodle/preinscripcion/preinscripcion/home.php"
     "?Tan5UdE=872&nivel=1,2,5,7,10&asidAYa6tibaNU=1332",
 )
-PERIODO_DEFAULT = os.environ.get("UNAD_PERIODO_DEFAULT", "2204")
+PERIODO_DEFAULT = os.environ.get("UNAD_PERIODO_DEFAULT", "2601")
+INTERVALO_DEFAULT_MINUTOS = int(os.environ.get("UNAD_INTERVALO_DEFAULT", "60"))
 
 # --- Rutas de salida -----------------------------------------------------
 # El dashboard SIEMPRE se guarda/actualiza en el mismo archivo, en la raiz
@@ -39,38 +40,9 @@ DIR_DATOS = Path(os.environ.get("UNAD_DIR_DATOS", str(BASE_DIR / "data")))
 ARCHIVO_EXCEL_SALIDA = DIR_DATOS / "validacion_resultados.xlsx"
 ARCHIVO_BASE_DATOS = DIR_DATOS / "validacion_historial.sqlite3"
 ARCHIVO_LOG_RESPUESTAS_DESCONOCIDAS = DIR_DATOS / "respuestas_no_reconocidas.log"
+ARCHIVO_PREFERENCIAS = DIR_DATOS / "preferencias.json"
 
 ESTADOS_PRIORITARIOS = ("Ya pagó", "Ya generó recibo", "No ha generado datos")
-
-# --- Dependencias externas ------------------------------------------------
-DEPENDENCIAS = [
-    ("pandas", "pandas"),
-    ("requests", "requests"),
-    ("openpyxl", "openpyxl"),
-]
-
-# --- Rendimiento de la consulta al portal --------------------------------
-# Cuantas solicitudes concurrentes se envian al portal de la UNAD.
-# Subirlo acelera el proceso pero aumenta el riesgo de ser limitado/bloqueado
-# por el servidor; 10-15 es un punto de partida razonable.
-CONCURRENCIA_MAXIMA = int(os.environ.get("UNAD_CONCURRENCIA", "10"))
-REINTENTOS_MAXIMOS = int(os.environ.get("UNAD_REINTENTOS", "3"))
-TIMEOUT_SEGUNDOS = int(os.environ.get("UNAD_TIMEOUT", "20"))
-BACKOFF_BASE_SEGUNDOS = float(os.environ.get("UNAD_BACKOFF_BASE", "1.5"))
-
-# --- Notificaciones (opcional) --------------------------------------------
-# Si se define, se envia un POST con JSON cada vez que un estudiante cambia
-# a estado "Ya pagó" respecto a la corrida anterior. Compatible con webhooks
-# de Slack/Discord/Teams o un endpoint propio.
-WEBHOOK_NOTIFICACIONES = os.environ.get("UNAD_WEBHOOK_URL", "").strip()
-
-# --- Cache: no volver a consultar estudiantes ya resueltos ----------------
-# Si un estudiante ya salio como "Ya pagó" en una corrida anterior, no tiene
-# sentido volver a golpear el portal por el cada ciclo. Se puede desactivar
-# con UNAD_IGNORAR_CACHE=1 si se quiere forzar una revalidacion completa.
-USAR_CACHE_RESUELTOS = os.environ.get("UNAD_IGNORAR_CACHE", "0") != "1"
-ESTADOS_FINALES = ("Ya pagó",)
-
 
 # --- Dependencias externas ------------------------------------------------
 DEPENDENCIAS = [

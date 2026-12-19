@@ -13,9 +13,12 @@ Cambios clave respecto al script original:
 """
 
 import base64
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
+
+_LOG_LOCK = threading.Lock()
 
 from core.config import (
     ARCHIVO_LOG_RESPUESTAS_DESCONOCIDAS,
@@ -49,11 +52,12 @@ def clasificar_estado(html_respuesta):
 
 def _registrar_respuesta_desconocida(documento, url, html_respuesta):
     try:
-        with open(ARCHIVO_LOG_RESPUESTAS_DESCONOCIDAS, "a", encoding="utf-8") as f:
-            f.write(
-                f"[{datetime.now().isoformat(timespec='seconds')}] documento={documento} url={url}\n"
-                f"{html_respuesta[:800]}\n{'-' * 80}\n"
-            )
+        with _LOG_LOCK:
+            with open(ARCHIVO_LOG_RESPUESTAS_DESCONOCIDAS, "a", encoding="utf-8") as f:
+                f.write(
+                    f"[{datetime.now().isoformat(timespec='seconds')}] documento={documento} url={url}\n"
+                    f"{html_respuesta[:800]}\n{'-' * 80}\n"
+                )
     except Exception:
         # El logging nunca debe tumbar el proceso principal.
         pass
@@ -89,7 +93,7 @@ def consultar_estudiante(requests_module, documento, periodo_base64, timeout=TIM
 
 
 def consultar_lote(requests_module, documentos, periodo_base64, progreso_callback=None,
-                    concurrencia=CONCURRENCIA_MAXIMA):
+                    concurrencia=CONCURRENCIA_MAXIMA, cancel_event=None):
     """Consulta una lista de documentos en paralelo.
 
     progreso_callback(completados, total, documento, estado) se llama cada
@@ -110,6 +114,10 @@ def consultar_lote(requests_module, documentos, periodo_base64, progreso_callbac
             for doc in documentos
         }
         for futuro in as_completed(futuros):
+            if cancel_event and cancel_event.is_set():
+                for pendiente in futuros:
+                    pendiente.cancel()
+                break
             doc = futuros[futuro]
             try:
                 resultados[doc] = futuro.result()

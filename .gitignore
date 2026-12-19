@@ -1,0 +1,11 @@
+# Entorno virtual Python
+.venv/
+venv/
+
+# Cache y bytecode de Python
+__pycache__/
+*.py[cod]
+
+# Datos generados en ejecucion (SQLite, Excel de resultados, preferencias, logs)
+data/
+*.log

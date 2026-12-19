@@ -66,6 +66,15 @@ def asegurar_dependencias(usar_gui=True):
         if codigo != 0:
             if gui:
                 gui.cerrar()
+                try:
+                    from ui.gui import mostrar_error_gui
+
+                    mostrar_error_gui(
+                        "Error al instalar dependencias",
+                        f"No fue posible instalar {paquete}.\n\nDetalle:\n{salida[:600]}",
+                    )
+                except Exception:
+                    pass
             raise RuntimeError(f"No fue posible instalar {paquete}.\n{salida}")
 
         if gui:
